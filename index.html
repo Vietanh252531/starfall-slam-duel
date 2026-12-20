@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Starfall Slam Duel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a1030;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none}
+#game{position:absolute;inset:0}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;z-index:20}
+.screen.on{display:flex}
+button{font-family:inherit;cursor:pointer;border:none;color:#fff}
+.btn{background:linear-gradient(180deg,#2e9fd9,#1b5cae);border:3px solid #bfe9ff;border-radius:16px;
+ padding:.55em 1.1em;font-weight:800;font-size:clamp(13px,2.6vh,20px);box-shadow:0 4px 0 #0d3a6e,0 8px 18px rgba(0,0,0,.35);
+ transition:transform .08s;display:inline-flex;align-items:center;gap:.45em;justify-content:center}
+.btn:hover{transform:translateY(-2px) scale(1.03)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #0d3a6e}
+.btn img{height:1.5em;width:auto;pointer-events:none}
+.btn.red{background:linear-gradient(180deg,#ff7a59,#e83e2b);border-color:#ffe0b3;box-shadow:0 4px 0 #8f1d10,0 8px 18px rgba(0,0,0,.4)}
+.btn.gold{background:linear-gradient(180deg,#ffcf4d,#f39c12);border-color:#fff3c4;color:#5b3400;box-shadow:0 4px 0 #9c5f00,0 8px 18px rgba(0,0,0,.4)}
+.btn.ghost{background:rgba(10,18,54,.74);backdrop-filter:blur(3px)}
+.btn:disabled{opacity:.45;cursor:default;transform:none}
+#loading{background:#0a1030 url(assets/keyart.webp) center/cover;align-items:center;justify-content:flex-end;padding-bottom:9vh;z-index:60}
+#loading .barwrap{width:min(560px,82vw);background:rgba(8,14,48,.82);border:3px solid #ffd94d;border-radius:20px;padding:14px 18px;text-align:center}
+#loadbar{height:20px;background:#16225c;border-radius:12px;overflow:hidden;margin-top:8px}
+#loadfill{height:100%;width:0%;background:linear-gradient(90deg,#37c8f5,#7be495,#ffd94d);border-radius:12px;transition:width .2s}
+#loading h2{font-size:clamp(20px,4.5vh,36px);text-shadow:0 3px 0 #0d2a5e,0 6px 18px #000}
+#menu{background:url(assets/keyart.webp) center 30%/cover;justify-content:space-between;padding:1.4vh 2vw}
+#menu:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,36,.45),transparent 32%,transparent 52%,rgba(5,8,36,.7));pointer-events:none}
+#menu>*{position:relative;z-index:2}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:.4em;background:rgba(8,16,54,.8);border:2px solid #9fd4ff;border-radius:999px;
+ padding:.28em .8em .28em .35em;font-weight:800;font-size:clamp(13px,2.8vh,21px)}
+.pill img{height:1.45em}
+.iconbtn{width:clamp(38px,7vh,54px);height:clamp(38px,7vh,54px);border-radius:50%;background:rgba(8,16,54,.82);
+ border:2px solid #9fd4ff;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.iconbtn svg{width:55%;height:55%;fill:#fff}
+#eventbanner{align-self:center;background:linear-gradient(90deg,#7a12b3,#e83e8b,#7a12b3);border:2px solid #ffd94d;border-radius:999px;
+ padding:.3em 1.2em;font-weight:900;font-size:clamp(11px,2.5vh,19px);box-shadow:0 4px 16px rgba(0,0,0,.45);text-align:center}
+#titleblock{text-align:center}
+#titleblock h1{font-size:clamp(30px,10vh,88px);line-height:.95;font-weight:900;color:#fff;
+ text-shadow:0 4px 0 #1450a0,0 8px 0 rgba(10,30,80,.55),0 14px 34px rgba(0,0,0,.65)}
+#titleblock h1 .accent{color:#ffd94d}
+#titleblock .sub{font-size:clamp(14px,3.6vh,30px);font-weight:900;color:#bfe9ff;letter-spacing:.34em;text-transform:uppercase;
+ text-shadow:0 3px 0 #0d3a6e,0 6px 16px rgba(0,0,0,.6)}
+#menumain{display:flex;flex-direction:column;align-items:center;gap:1.2vh}
+#playbtn{font-size:clamp(25px,6.6vh,50px);padding:.3em 1.6em;border-radius:26px;border-width:4px;letter-spacing:.04em}
+#playbtn svg{width:.8em;height:.8em;fill:#fff}
+#diffrow{display:flex;gap:8px;background:rgba(8,16,54,.74);border:2px solid #9fd4ff;border-radius:999px;padding:5px}
+.diffbtn{background:transparent;border-radius:999px;padding:.35em 1.15em;font-weight:900;font-size:clamp(13px,3vh,22px);color:#cfeaff}
+.diffbtn.sel{background:linear-gradient(180deg,#ffd94d,#f39c12);color:#5b3400;box-shadow:0 3px 0 #9c5f00}
+#menubtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:1020px}
+#menubtns .btn{font-size:clamp(12px,2.7vh,19px);padding:.42em .9em}
+#menuhint{text-align:center;font-weight:700;font-size:clamp(11px,2.3vh,16px);color:#dff3ff;text-shadow:0 2px 6px #000}
+@media (max-height:520px){
+ #titleblock h1{font-size:clamp(25px,10.5vh,42px)} #titleblock .sub{font-size:12px}
+ #playbtn{font-size:clamp(21px,7.6vh,33px);padding:.2em 1.4em}
+ #menumain{gap:.9vh} #menuhint{display:none} #eventbanner{font-size:10.5px;padding:.18em .8em}
+ .btn{border-width:2px} #menubtns .btn{padding:.3em .72em;font-size:12px}
+ .iconbtn{width:36px;height:36px} .pill{font-size:13px}
+}
+@media (max-aspect-ratio:3/4){#menu{background-position:60% 28%}#titleblock h1{font-size:clamp(32px,11vw,62px)}}
+@media (max-width:560px){#hud .pill{font-size:13px;padding:.22em .55em .22em .3em}#scorepill{font-size:16px}#hudtop{gap:5px;top:6px;left:6px;right:6px}}
+.panel{background:rgba(6,10,40,.9);backdrop-filter:blur(4px);padding:2vh 3vw;overflow-y:auto}
+.panel h2{font-size:clamp(24px,6vh,44px);text-align:center;text-shadow:0 3px 0 #1450a0;margin-bottom:1vh}
+.panel .close{align-self:flex-end}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;max-width:1040px;margin:0 auto;width:100%}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(214,236,255,.97));color:#123;border-radius:20px;padding:14px;text-align:center;
+ border:4px solid transparent;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.card.sel{border-color:#ffd94d}
+.card.locked{filter:grayscale(.9) brightness(.6)}
+.card img.main{height:128px;max-width:100%;object-fit:contain;border-radius:14px}
+.card h3{font-size:20px;margin:4px 0}
+.card p{font-size:13px;color:#345;font-weight:600;min-height:32px}
+.statbar{height:10px;background:#c9dcef;border-radius:6px;margin:4px 0 8px;overflow:hidden;text-align:left}
+.statbar i{display:block;height:100%;background:linear-gradient(90deg,#ff7a59,#e83e2b)}
+.statlab{font-size:11px;font-weight:900;text-align:left;color:#567;letter-spacing:.06em}
+.gallerygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;max-width:1080px;margin:0 auto;width:100%}
+.postcard{background:#141a3e;border-radius:10px;padding:6px;color:#ffd94d;text-align:center;font-weight:800;font-size:13px}
+.postcard img{width:100%;border-radius:6px;display:block}
+.postcard.locked img{filter:grayscale(1) brightness(.4)}
+.list{max-width:720px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:9px}
+.row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.95);color:#123;border-radius:16px;padding:10px 16px;font-weight:700}
+.row img{height:44px;width:44px;object-fit:contain}
+.row .grow{flex:1}.row small{color:#567;font-weight:600}
+.row.locked{opacity:.55;filter:grayscale(.7)}
+.row .score{font-size:20px;font-weight:900;color:#b3122f}
+input#playername{font-family:inherit;font-size:18px;font-weight:800;border-radius:12px;border:3px solid #9fd4ff;padding:.4em .8em;text-align:center;color:#123}
+#hud{position:absolute;inset:0;z-index:15;pointer-events:none;display:none}
+#hud.on{display:block}
+#hudtop{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+#hudtop .spacer{flex:1}
+#pausebtn{pointer-events:auto}
+#scorepill{font-size:clamp(16px,3.6vh,28px);border-color:#ffd94d}
+#timerpill.low{background:rgba(160,20,20,.92);animation:pulse .5s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.09)}}
+#combo{position:absolute;top:15%;left:50%;transform:translateX(-50%);font-size:clamp(24px,6vh,48px);font-weight:900;color:#ffd94d;
+ text-shadow:0 3px 0 #9c5f00,0 8px 22px rgba(0,0,0,.6);opacity:0;transition:opacity .15s;text-align:center;pointer-events:none;white-space:nowrap}
+#toast{position:absolute;top:25%;left:50%;transform:translateX(-50%);background:rgba(8,16,54,.9);border:2px solid #ffd94d;color:#fff;
+ border-radius:16px;padding:.5em 1.2em;font-weight:900;font-size:clamp(15px,3.4vh,24px);opacity:0;transition:opacity .2s;pointer-events:none;text-align:center;max-width:92vw}
+.dialog{align-items:center;justify-content:center;background:rgba(4,6,30,.58);z-index:40;padding:12px}
+.dialog .box{background:linear-gradient(180deg,#fdfdff,#d8ecff);color:#123;border-radius:26px;border:4px solid #ffd94d;
+ padding:22px 26px;text-align:center;max-width:min(580px,94vw);max-height:94dvh;overflow-y:auto;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.dialog h2{font-size:clamp(26px,6vh,42px);color:#1450a0}
+.dialog .heroimg{height:clamp(90px,22vh,170px);object-fit:contain}
+.dialog .btnrow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;font-weight:800}
+.statgrid div{background:#eef6ff;border-radius:14px;padding:8px}
+.statgrid b{display:block;font-size:22px;color:#b3122f}
+#tutorial{position:absolute;bottom:26vh;left:50%;transform:translateX(-50%);z-index:35;background:rgba(8,16,54,.94);
+ border:3px solid #ffd94d;border-radius:20px;padding:14px 20px;text-align:center;max-width:min(520px,92vw);display:none}
+#tutorial.on{display:block}
+#tutorial p{font-size:clamp(16px,3.6vh,24px);font-weight:900}
+#tutorial .btn{margin-top:8px;font-size:15px}
+#adbox .count{font-size:54px;font-weight:900;color:#e83e2b}
+.howto{text-align:left;font-weight:700;line-height:1.55;font-size:16px;max-width:720px;margin:0 auto}
+.howto b{color:#ffd94d}
+</style>
+</head>
+<body>
+<div id="game">
+<canvas id="cv"></canvas>
+
+<div id="loading" class="screen on">
+  <div class="barwrap"><h2>Starfall Slam Duel</h2><div>Loading the arena… <span id="loadpct">0%</span></div>
+  <div id="loadbar"><div id="loadfill"></div></div></div>
+</div>
+
+<div id="menu" class="screen">
+  <div class="topbar">
+    <span class="pill"><img src="assets/coin.webp" alt=""> <span id="menucoins">0</span></span>
+    <div id="eventbanner"></div>
+    <button class="iconbtn" id="soundbtn" aria-label="Sound"></button>
+  </div>
+  <div id="titleblock">
+    <h1>STARFALL <span class="accent">SLAM</span></h1>
+    <div class="sub">Duel</div>
+  </div>
+  <div id="menumain">
+    <button class="btn red" id="playbtn"><svg viewBox="0 0 24 24"><path d="M6 3l16 9-16 9z"/></svg>PLAY</button>
+    <div id="diffrow">
+      <button class="diffbtn" data-diff="easy">Easy</button>
+      <button class="diffbtn" data-diff="normal">Normal</button>
+      <button class="diffbtn" data-diff="hard">Hard</button>
+    </div>
+    <div id="menubtns">
+      <button class="btn ghost" id="btnrivals"><img src="assets/trophy.webp" alt="">Rivals</button>
+      <button class="btn ghost" id="btndaily"><img src="assets/star.webp" alt="">Daily Duel</button>
+      <button class="btn ghost" id="btnballs"><img src="assets/ball_star.webp" alt="">Balls</button>
+      <button class="btn ghost" id="btngallery"><img src="assets/hoop.webp" alt="">Gallery</button>
+      <button class="btn ghost" id="btnach"><img src="assets/bolt.webp" alt="">Awards</button>
+      <button class="btn ghost" id="btnboard"><img src="assets/coin.webp" alt="">Top Players</button>
+      <button class="btn ghost" id="btnhow"><img src="assets/flag.webp" alt="">How to Play</button>
+    </div>
+    <div id="menuhint">Drag to aim, release to throw the star ball through the floating hoop. Beat your rival to the target!</div>
+  </div>
+</div>
+
+<div id="panel" class="screen panel">
+  <button class="btn ghost close" id="panelclose">Back</button>
+  <h2 id="paneltitle"></h2>
+  <div id="panelbody"></div>
+</div>
+
+<div id="hud">
+  <div id="hudtop">
+    <span class="pill" id="scorepill"><img src="assets/hero.webp" alt=""><span id="pscore">0</span><span style="opacity:.7">:</span><span id="rscore">0</span><img id="rivalhudimg" src="assets/rival1.webp" alt=""></span>
+    <span class="pill" id="timerpill"><img src="assets/bolt.webp" alt=""><span id="timer">90</span>s</span>
+    <span class="pill"><img src="assets/flag.webp" alt=""><span id="windhud">Calm</span></span>
+    <div class="spacer"></div>
+    <span class="pill"><img src="assets/star.webp" alt="">Target <span id="targethud">14</span></span>
+    <span class="pill"><img src="assets/coin.webp" alt=""><span id="coinhud">0</span></span>
+    <button class="iconbtn" id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  </div>
+  <div id="combo"></div><div id="toast"></div>
+</div>
+
+<div id="tutorial"><p id="tutorialtext"></p><button class="btn gold" id="tutorialskip">Skip tutorial</button></div>
+
+<div id="dialog" class="screen dialog"><div class="box" id="dialogbox"></div></div>
+</div>
+<script>
+'use strict';
+/* ================= Portal SDK stub (replaced per-portal in builds/) =================
+   STUB: rewarded/interstitial ads are placeholders. Real portal SDKs replace this
+   object on submission; pause/soundOff must mute audio, resume/soundOn restore it. */
+window.PortalSDK = window.PortalSDK || {
+  portal: window.__PORTAL || 'stub',
+  init(){}, gameplayStart(){}, gameplayStop(){}, happyTime(){},
+  showRewarded(cb){ showAdStub(cb); },
+  showInterstitial(cb){ if(cb) cb(); },
+  pause(){ sdkPause(true); }, resume(){ sdkPause(false); },
+  soundOff(){ AudioMan.setMuted(true); }, soundOn(){ AudioMan.setMuted(false); }
+};
+const $ = id => document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+function mulberry(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* ================= Data ================= */
+const ARENAS=[
+ {name:'Rooftop Sunset',bg:'arena_rooftop',music:'music_rooftop'},
+ {name:'Aurora Ice Court',bg:'arena_aurora',music:'music_aurora'},
+ {name:'Sky Temple',bg:'arena_temple',music:'music_temple'},
+ {name:'Neon Harbor',bg:'arena_harbor',music:'music_harbor'}];
+const RIVALS=[
+ {name:'Pip the Rookie',img:'rival1',err:98,interval:4.5,desc:'All heart, wobbly aim. A gentle first duel.'},
+ {name:'Zara Zoom',img:'rival2',err:82,interval:4.2,desc:'Fast feet, faster release. Watch her streaks.'},
+ {name:'Bruno Brick',img:'rival3',err:70,interval:4.0,desc:'Pure power. His bank shots shake the ring.'},
+ {name:'Bolt-9',img:'rival4',err:60,interval:3.8,desc:'A robot with a targeting computer. Almost.'},
+ {name:'Captain Flint',img:'rival5',err:52,interval:3.6,desc:'Sails the neon harbor, shoots like a cannon.'},
+ {name:'Kage the Silent',img:'rival6',err:44,interval:3.4,desc:'You never hear his throw. Only the swish.'},
+ {name:'Stella Diva',img:'rival7',err:37,interval:3.2,desc:'Every basket is a performance. And she performs often.'},
+ {name:'Orion Champion',img:'rival8',err:29,interval:3.0,desc:'The Starfall Champion. Beat him to take the crown.'}];
+const BALLS=[
+ {id:'star',name:'Star Ball',img:'ball_star',price:0,desc:'The classic glowing star ball.'},
+ {id:'classic',name:'Classic Orange',img:'ball_classic',price:150,desc:'Old-school rooftop leather.'},
+ {id:'galaxy',name:'Galaxy Swirl',img:'ball_galaxy',price:300,desc:'A tiny nebula in your hands.'},
+ {id:'candy',name:'Candy Pop',img:'ball_candy',price:450,desc:'Sweet looks, serious arc.'},
+ {id:'volt',name:'Volt Strike',img:'ball_volt',price:650,desc:'Crackles with purple lightning.'},
+ {id:'slime',name:'Slime Dunk',img:'ball_slime',price:900,desc:'Bouncy, gooey, glorious.'}];
+const DIFFS={
+ easy:{label:'Easy',time:90,target:10,rim:64,hoopSpeed:0.55,hoopAmpX:60,hoopAmpY:26,windMax:55,rivalErr:1.3,rivalInt:1.18,preview:26,scoreMul:1},
+ normal:{label:'Normal',time:90,target:14,rim:55,hoopSpeed:0.85,hoopAmpX:95,hoopAmpY:40,windMax:130,rivalErr:1.0,rivalInt:1.0,preview:16,scoreMul:1.5},
+ hard:{label:'Hard',time:75,target:16,rim:47,hoopSpeed:1.2,hoopAmpX:130,hoopAmpY:54,windMax:220,rivalErr:0.78,rivalInt:0.88,preview:8,scoreMul:2.2}};
+const ACHS=[
+ {id:'first_win',name:'First Duel Won',desc:'Win any match',img:'trophy',test:s=>s.stats.wins>=1},
+ {id:'wins5',name:'Arena Regular',desc:'Win 5 matches',img:'star',test:s=>s.stats.wins>=5},
+ {id:'wins15',name:'Starfall Star',desc:'Win 15 matches',img:'bolt',test:s=>s.stats.wins>=15},
+ {id:'baskets25',name:'Sharp Shooter',desc:'Score 25 baskets',img:'ball_star',test:s=>s.stats.baskets>=25},
+ {id:'baskets100',name:'Arc Master',desc:'Score 100 baskets',img:'ball_galaxy',test:s=>s.stats.baskets>=100},
+ {id:'swish10',name:'Pure Swish',desc:'10 swishes (no rim touch)',img:'hoop',test:s=>s.stats.swishes>=10},
+ {id:'streak4',name:'On Fire',desc:'Reach a 4-basket streak',img:'ball_fire',test:s=>s.stats.bestStreak>=4},
+ {id:'golden3',name:'Golden Touch',desc:'Score 3 golden star balls',img:'ball_golden',test:s=>s.stats.golden>=3},
+ {id:'trick5',name:'Trick Shot Artist',desc:'5 bank/trick baskets',img:'wind',test:s=>s.stats.tricks>=5},
+ {id:'beat4',name:'Halfway Hero',desc:'Beat 4 rivals on the ladder',img:'flag',test:s=>s.beaten.filter(Boolean).length>=4},
+ {id:'champion',name:'Starfall Champion',desc:'Beat Orion Champion',img:'trophy',test:s=>!!s.beaten[7]},
+ {id:'daily3',name:'Daily Devotee',desc:'Win the Daily Duel 3 times',img:'coin',test:s=>s.stats.dailyWins>=3}];
+const GALLERY_LABELS=['Rooftop Sunset','Aurora Ice Court','Sky Temple','Neon Harbor','Rooftop Dusk','Aurora Deep Night','Temple Dusk','Harbor Midnight','The Starfall Slam','Golden Star Ball','Hero of the Rooftops','City of Stars'];
+/* ================= Save ================= */
+const SAVE_KEY='starfall-slam-v1';
+function defaultSave(){return{coins:120,diff:'normal',sound:true,unlocked:0,beaten:[],balls:['star'],ball:'star',
+ board:[],achs:[],tutorialDone:false,firstBasket:false,name:'You',
+ daily:{date:'',streak:0,lastWin:''},
+ stats:{wins:0,matches:0,throws:0,baskets:0,swishes:0,bestStreak:0,golden:0,tricks:0,dailyWins:0}}}
+let save=defaultSave();
+function loadSave(){try{save=Object.assign(defaultSave(),JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));
+ save.stats=Object.assign(defaultSave().stats,save.stats);save.daily=Object.assign(defaultSave().daily,save.daily)}catch(e){}}
+function storeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+loadSave();
+/* ================= Audio ================= */
+const AudioMan={ctx:null,music:null,musicName:'',amb:null,muted:false,
+ ensure(){if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return}
+  try{this.ctx=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}},
+ playMusic(name){if(!save.sound||this.muted)return;this.ensure();
+  if(this.musicName===name&&this.music&&!this.music.paused)return;
+  this.stopMusic();this.musicName=name;
+  this.music=new Audio('assets/'+name+'.mp3');this.music.loop=true;this.music.volume=0.4;
+  this.music.play().catch(()=>{})},
+ stopMusic(){if(this.music){this.music.pause();this.music=null}this.musicName=''},
+ setAmbience(on){if(on&&save.sound&&!this.muted){if(!this.amb){this.amb=new Audio('assets/amb_crowd.mp3');
+   this.amb.loop=true;this.amb.volume=0.16}this.amb.play().catch(()=>{})}
+  else if(this.amb)this.amb.pause()},
+ setMuted(m){this.muted=m;
+  if(m){if(this.music)this.music.pause();if(this.amb)this.amb.pause()}
+  else if(save.sound){if(this.music)this.music.play().catch(()=>{});
+   if(G.screen==='game')this.setAmbience(true)}},
+ toggle(){save.sound=!save.sound;storeSave();
+  if(!save.sound){this.stopMusic();this.setAmbience(false)}
+  else if(G.screen==='menu')this.playMusic('music_menu');
+  else if(G.match)this.playMusic(ARENAS[G.match.arena].music)}};
+function sfx(name,vol){if(!save.sound||AudioMan.muted)return;AudioMan.ensure();
+ const a=new Audio('assets/'+name+'.mp3');a.volume=vol==null?0.75:vol;a.play().catch(()=>{})}
+function sdkPause(p){G.sdkPaused=p;AudioMan.setMuted(p);
+ if(p&&G.screen==='game'&&G.match&&!G.match.over)showPause(true)}
+/* ================= Images / loading ================= */
+const IMG={};
+const IMG_LIST=['keyart','hero','hoop','trophy','coin','star','flag','wind','heart','bolt','ball_fire','ball_golden',
+ ...RIVALS.map(r=>r.img),...RIVALS.map(r=>'port_'+r.img),'port_hero',...BALLS.map(b=>b.img),
+ ...ARENAS.flatMap(a=>[a.bg,a.bg+'_dusk'])];
+function preload(done){let n=0;const total=IMG_LIST.length+12;
+ const tick=()=>{n++;const pc=Math.round(n/total*100);
+  $('loadfill').style.width=pc+'%';$('loadpct').textContent=pc+'%';
+  if(n>=total)done()};
+ IMG_LIST.forEach(name=>{const im=new Image();im.onload=tick;im.onerror=tick;
+  im.src='assets/'+name+'.webp';IMG[name]=im});
+ for(let i=1;i<=12;i++){const name='gallery/card_'+String(i).padStart(2,'0');
+  const im=new Image();im.onload=tick;im.onerror=tick;im.src='assets/'+name+'.webp';IMG[name]=im}}
+/* ================= Game state ================= */
+const G={screen:'loading',match:null,adCallback:null,sdkPaused:false,drag:null,particles:[],floaters:[],time:0};
+const cv=$('cv'),ctx=cv.getContext('2d');
+let VW=1280,VH=720,SCALE=1,OX=0,OY=0,CW=0,CH=0;
+function resize(){CW=cv.width=innerWidth*devicePixelRatio;CH=cv.height=innerHeight*devicePixelRatio;
+ cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
+ VH=720;VW=clamp(720*innerWidth/innerHeight,700,1280);
+ SCALE=Math.min(CW/VW,CH/VH);OX=(CW-VW*SCALE)/2;OY=(CH-VH*SCALE)/2}
+addEventListener('resize',resize);resize();
+const GROUND=622,GRAV=1500,BALL_R=26;
+function showScreen(name){G.screen=name;
+ ['loading','menu','panel','dialog'].forEach(s=>$(s).classList.toggle('on',s===name));
+ $('hud').classList.toggle('on',name==='game'||(name==='dialog'&&!!G.match&&!G.match.over));
+ if(name!=='game')$('tutorial').classList.remove('on');
+ if(name==='menu'){refreshMenu();AudioMan.setAmbience(false)}}
+function toast(msg,ms){const t=$('toast');t.textContent=msg;t.style.opacity=1;
+ clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,ms||2200)}
+function comboText(msg){const t=$('combo');t.textContent=msg;t.style.opacity=1;
+ clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,1400)}
+const SVG_SOUND_ON='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+const SVG_SOUND_OFF='<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>';
+function eventText(){const now=new Date();let end=new Date(now.getFullYear(),11,31,23,59,59);
+ if(now>end)end=new Date(now.getFullYear()+1,11,31,23,59,59);
+ const days=Math.ceil((end-now)/864e5);
+ return 'Starfall Festival · '+days+' day'+(days===1?'':'s')+' left · Daily Duel bonus!'}
+function refreshMenu(){$('menucoins').textContent=save.coins;
+ $('eventbanner').textContent=eventText();
+ $('soundbtn').innerHTML=save.sound?SVG_SOUND_ON:SVG_SOUND_OFF;
+ document.querySelectorAll('.diffbtn').forEach(b=>b.classList.toggle('sel',b.dataset.diff===save.diff));
+ const next=Math.min(save.unlocked,7);
+ $('playbtn').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3l16 9-16 9z"/></svg>PLAY vs '+RIVALS[next].name.split(' ')[0]}
+/* ================= Match ================= */
+function hoopPos(m,t){const d=m.diff;
+ return{x:VW*0.5+Math.sin(t*d.hoopSpeed)*d.hoopAmpX,
+        y:252+Math.sin(t*d.hoopSpeed*1.37+1.1)*d.hoopAmpY}}
+function newMatch(rivalIdx,diffKey,opts){
+ opts=opts||{};const d=DIFFS[diffKey],rival=RIVALS[rivalIdx];
+ const arena=opts.arena!=null?opts.arena:Math.floor(rivalIdx/2);
+ const rng=mulberry(opts.seed||((Date.now()%2147483647)^rivalIdx*7919));
+ return{rivalIdx,rival,diffKey,diff:d,arena,dusk:opts.dusk!=null?opts.dusk:(rivalIdx%2===1),
+  daily:!!opts.daily,rng,t:0,timeLeft:d.time,target:d.target,
+  pScore:0,rScore:0,pStreak:0,rStreak:0,balls:[],over:false,won:false,overtime:false,
+  wind:0,windTimer:0,playerReady:0,rivalTimer:1.6+rng()*0.8,goldenTimer:14+rng()*8,
+  nextGolden:false,throws:0,baskets:0,swishes:0,tricks:0,goldenScored:0,bestStreak:0,
+  heroJump:0,rivalJump:0,heroThrow:0,rivalThrow:0,paused:false,adTimeUsed:false,
+  resultCoins:0,coinsDoubled:false,sim:!!opts.sim}}
+function playerPos(m){return{x:VW*0.15,y:GROUND}}
+function rivalPos(m){return{x:VW*0.85,y:GROUND}}
+function handPos(m,who){const p=who==='p'?playerPos(m):rivalPos(m);
+ return{x:p.x+(who==='p'?46:-46),y:p.y-218}}
+function solveThrow(m,who,errPx){
+ const s=handPos(m,who),dir=who==='p'?1:-1;
+ const dist=Math.abs(VW*0.5-s.x);
+ let best=null;
+ for(const T of[0.95,1.1,1.25,1.4]){
+  const hp=hoopPos(m,m.t+T);
+  const tx=hp.x+(m.rng()*2-1)*errPx,ty=hp.y+(m.rng()*2-1)*errPx*0.35;
+  const vx=(tx-s.x-0.5*m.wind*T*T)/T;
+  const vy=(ty-s.y-0.5*GRAV*T*T)/T;
+  if(Math.sign(vx)!==dir)continue;
+  const apex=s.y-vy*vy/(2*GRAV);
+  const score=Math.abs(apex-70)+Math.abs(T-1.18)*160;
+  if(!best||score<best.score)best={vx,vy,score}}
+ return best||{vx:dir*520,vy:-820}}
+function throwBall(m,who,vx,vy,kind){
+ const s=handPos(m,who);
+ const ball={who,x:s.x,y:s.y,vx,vy,r:BALL_R,rot:0,age:0,scored:false,touched:false,
+  kind:kind||'normal',dead:false,bounces:0,prevY:s.y};
+ m.balls.push(ball);
+ if(who==='p'){m.throws++;m.heroThrow=0.45;m.playerReady=1.05}
+ else{m.rivalThrow=0.45}
+ if(!m.sim)sfx('sfx_throw',0.5);
+ return ball}
+function playerThrow(m,vx,vy){
+ const kind=m.nextGolden?'golden':(m.pStreak>=2?'fire':'normal');
+ m.nextGolden=false;return throwBall(m,'p',vx,vy,kind)}
+function rivalThrow(m){
+ const d=m.diff;let err=m.rival.err*d.rivalErr;
+ if(m.rStreak>=2)err*=0.72; // hot streak sharpens the rival
+ const v=solveThrow(m,'r',err);
+ const kind=m.rStreak>=2?'fire':'normal';
+ throwBall(m,'r',v.vx,v.vy,kind);
+ m.rivalTimer=m.rival.interval*d.rivalInt*(0.88+m.rng()*0.28)}
+function botThrow(m,errPx){ // test/preview bot: aims like a decent player
+ const v=solveThrow(m,'p',errPx==null?36:errPx);
+ return playerThrow(m,v.vx,v.vy)}
+function scoreBasket(m,ball){
+ ball.scored=true;const swish=!ball.touched;
+ let pts=ball.kind==='golden'?3:2;
+ if(swish)pts+=1;
+ if(ball.bounces>0)pts+=1; // trick-shot bank bonus
+ if(ball.kind==='fire')pts*=2;
+ if(ball.who==='p'){
+  m.pScore+=pts;m.pStreak++;m.baskets++;
+  m.bestStreak=Math.max(m.bestStreak,m.pStreak);
+  if(swish)m.swishes++;
+  if(ball.bounces>0)m.tricks++;
+  if(ball.kind==='golden')m.goldenScored++;
+  m.heroJump=0.7;
+  if(!m.sim){
+   sfx(swish?'sfx_swish':'sfx_cheer',0.85);if(swish)setTimeout(()=>sfx('sfx_cheer',0.6),180);
+   comboText((ball.kind==='golden'?'GOLDEN +':ball.kind==='fire'?'FIRE BALL +':swish?'SWISH +':ball.bounces>0?'TRICK SHOT +':'BASKET +')+pts);
+   burst(ball.x,ball.y,ball.kind==='fire'?'#ff7a2b':'#ffd94d',26);
+   if(!save.firstBasket){save.firstBasket=true;save.coins+=20;storeSave();
+    toast('First basket! +20 coins');sfx('sfx_coin')}
+   if(m.pStreak===2)toast('Streak x2 — next ball is a FIRE BALL (double points)!');
+  }
+ }else{
+  m.rScore+=pts;m.rStreak++;m.rivalJump=0.7;
+  if(!m.sim){sfx('sfx_swish',0.45);floater(ball.x,ball.y-40,m.rival.name.split(' ')[0]+' +'+pts,'#ff9a8a')}
+ }
+ if(m.overtime||m.pScore>=m.target||m.rScore>=m.target)endMatch(m,m.pScore>m.rScore)}
+function stepBall(m,ball,dt){
+ ball.age+=dt;ball.prevY=ball.y;
+ ball.vx+=m.wind*dt;ball.vy+=GRAV*dt;
+ ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.rot+=ball.vx*dt*0.012;
+ const hp=hoopPos(m,m.t),rim=m.diff.rim;
+ // score: crossing the rim plane downward inside the ring
+ if(!ball.scored&&ball.vy>0&&ball.prevY<hp.y&&ball.y>=hp.y&&Math.abs(ball.x-hp.x)<rim-ball.r*0.32){
+  scoreBasket(m,ball);ball.vx*=0.25;ball.x=hp.x+(ball.x-hp.x)*0.4}
+ // rim endpoints
+ for(const sx of[-1,1]){const rx=hp.x+sx*rim,ry=hp.y;
+  const dx=ball.x-rx,dy=ball.y-ry,dist=Math.hypot(dx,dy),min=ball.r+9;
+  if(dist<min&&dist>0.01){const nx=dx/dist,ny=dy/dist;
+   ball.x=rx+nx*min;ball.y=ry+ny*min;
+   const dot=ball.vx*nx+ball.vy*ny;
+   if(dot<0){ball.vx-=1.62*dot*nx;ball.vy-=1.62*dot*ny;ball.vx*=0.82;ball.vy*=0.82;
+    ball.touched=true;if(!m.sim)sfx('sfx_rim',0.5)}}}
+ // crystal backboard slab above the ring
+ const bw=rim*1.5,bx=hp.x-bw/2,by=hp.y-118,bh=16;
+ if(ball.x>bx-ball.r&&ball.x<bx+bw+ball.r&&ball.y>by-ball.r&&ball.y<by+bh+ball.r){
+  if(ball.vy>0&&ball.prevY<=by-ball.r+6){ball.y=by-ball.r;ball.vy=-Math.abs(ball.vy)*0.55;ball.bounces++;ball.touched=true}
+  else if(ball.vy<0&&ball.prevY>=by+bh+ball.r-6){ball.y=by+bh+ball.r;ball.vy=Math.abs(ball.vy)*0.55;ball.bounces++;ball.touched=true}
+  if(!m.sim)sfx('sfx_rim',0.35)}
+ // floating trick platforms
+ for(const px of[VW*0.32,VW*0.68]){
+  const pw=118,py=GROUND-150;
+  if(ball.vy>0&&ball.x>px-pw/2&&ball.x<px+pw/2&&ball.prevY+ball.r<=py+8&&ball.y+ball.r>=py){
+   ball.y=py-ball.r;ball.vy=-Math.abs(ball.vy)*0.62;ball.vx*=0.92;ball.bounces++;ball.touched=true;
+   if(!m.sim)sfx('sfx_bounce',0.5)}}
+ // ground bounce then settle
+ if(ball.y>GROUND-ball.r){ball.y=GROUND-ball.r;
+  if(Math.abs(ball.vy)>240){ball.vy=-Math.abs(ball.vy)*0.55;ball.vx*=0.8;ball.bounces++;
+   if(!m.sim)sfx('sfx_bounce',0.45)}
+  else{ball.vy=0;ball.vx*=0.9}}
+ if(ball.age>3.4||ball.x<-90||ball.x>VW+90||ball.y>VH+90)ball.dead=true;
+ if(ball.dead&&!ball.scored){
+  if(ball.who==='p'&&m.pStreak>0){m.pStreak=0;if(!m.sim)comboText('Streak lost')}
+  if(ball.who==='r')m.rStreak=0}}
+function stepMatch(m,dt){
+ if(m.over||m.paused)return;
+ m.t+=dt;
+ if(!m.overtime){m.timeLeft-=dt;
+  if(m.timeLeft<=0){m.timeLeft=0;
+   if(m.pScore===m.rScore){m.overtime=true;if(!m.sim){toast('TIED! Next basket wins!');sfx('sfx_whistle')}}
+   else{endMatch(m,m.pScore>m.rScore);return}}}
+ // wind gusts change every few seconds
+ m.windTimer-=dt;
+ if(m.windTimer<=0){m.windTimer=3.5+m.rng()*3;
+  const gust=m.rng()<0.45?1:0.35;
+  m.wind=(m.rng()*2-1)*m.diff.windMax*gust;
+  if(!m.sim&&Math.abs(m.wind)>m.diff.windMax*0.6)sfx('sfx_gust',0.35)}
+ m.playerReady-=dt;m.rivalTimer-=dt;
+ if(m.rivalTimer<=0)rivalThrow(m);
+ m.goldenTimer-=dt;
+ if(m.goldenTimer<=0){m.goldenTimer=16+m.rng()*10;
+  if(!m.nextGolden){m.nextGolden=true;
+   if(!m.sim){toast('GOLDEN STAR BALL ready — worth 3!');sfx('sfx_star')}}}
+ m.heroJump=Math.max(0,m.heroJump-dt);m.rivalJump=Math.max(0,m.rivalJump-dt);
+ m.heroThrow=Math.max(0,m.heroThrow-dt);m.rivalThrow=Math.max(0,m.rivalThrow-dt);
+ for(const ball of m.balls)if(!ball.dead)stepBall(m,ball,dt);
+ m.balls=m.balls.filter(b=>!b.dead);
+ if(!m.sim)updateHUD(m)}
+function endMatch(m,won){
+ if(m.over)return;m.over=true;m.won=won;
+ if(m.sim)return;
+ PortalSDK.gameplayStop();sfx('sfx_buzzer',0.7);
+ save.stats.matches++;save.stats.throws+=m.throws;save.stats.baskets+=m.baskets;
+ save.stats.swishes+=m.swishes;save.stats.tricks+=m.tricks;save.stats.golden+=m.goldenScored;
+ save.stats.bestStreak=Math.max(save.stats.bestStreak,m.bestStreak);
+ let coins=Math.round((won?60+m.rivalIdx*25:18)+m.pScore*2);
+ coins=Math.round(coins*m.diff.scoreMul/1.5);
+ if(m.daily&&won)coins+=80;
+ m.resultCoins=coins;save.coins+=coins;
+ if(won){save.stats.wins++;save.beaten[m.rivalIdx]=true;
+  save.unlocked=Math.max(save.unlocked,Math.min(7,m.rivalIdx+1));
+  if(m.daily){save.stats.dailyWins++;
+   const today=new Date().toDateString();
+   if(save.daily.lastWin!==today){save.daily.streak++;save.daily.lastWin=today}}
+  PortalSDK.happyTime()}
+ save.board.push({name:save.name,score:m.pScore,rival:m.rival.name,
+  difficulty:m.diff.label,result:won?'Win':'Loss',date:new Date().toLocaleDateString()});
+ save.board.sort((a,b)=>b.score-a.score);save.board=save.board.slice(0,10);
+ checkAchs();storeSave();
+ setTimeout(()=>showResult(m),650)}
+function checkAchs(){for(const a of ACHS)
+ if(!save.achs.includes(a.id)&&a.test(save)){save.achs.push(a.id);
+  save.coins+=40;toast('Award unlocked: '+a.name+' (+40 coins)',3200);sfx('sfx_unlock')}}
+/* headless balance simulation (same physics, bot player vs rival) */
+function simulateMatch(rivalIdx,diffKey,seed,playerErr){
+ const keepVW=VW;VW=1280;
+ const m=newMatch(rivalIdx,diffKey,{seed:seed,sim:true});
+ let botTimer=0.8;const dt=1/60;let guard=0;
+ while(!m.over&&guard++<60*240){
+  botTimer-=dt;
+  if(botTimer<=0&&m.playerReady<=0){botThrow(m,playerErr==null?36:playerErr);
+   botTimer=2.5+m.rng()*0.7}
+  stepMatch(m,dt)}
+ VW=keepVW;
+ return{won:m.won,p:m.pScore,r:m.rScore,throws:m.throws,baskets:m.baskets}}
+/* ================= Rendering ================= */
+function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=90+Math.random()*330;
+ G.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-140,life:0.7+Math.random()*0.6,t:0,color,r:3+Math.random()*5})}}
+function floater(x,y,text,color){G.floaters.push({x,y,text,color,t:0})}
+function drawImgCover(img){if(!img||!img.complete||!img.naturalWidth)return;
+ const s=Math.max(CW/img.naturalWidth,CH/img.naturalHeight);
+ const w=img.naturalWidth*s,h=img.naturalHeight*s;
+ ctx.drawImage(img,(CW-w)/2,(CH-h)/2,w,h)}
+function drawSprite(name,x,y,h,flip,rot){const img=IMG[name];
+ if(!img||!img.complete||!img.naturalWidth)return;
+ const w=h*img.naturalWidth/img.naturalHeight;
+ ctx.save();ctx.translate(x,y);if(rot)ctx.rotate(rot);if(flip)ctx.scale(-1,1);
+ ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore()}
+function ballImg(ball){if(ball.kind==='golden')return'ball_golden';
+ if(ball.kind==='fire')return'ball_fire';
+ if(ball.who==='r')return'ball_classic';
+ const b=BALLS.find(x=>x.id===save.ball);return b?b.img:'ball_star'}
+function render(dt){
+ ctx.setTransform(1,0,0,1,0,0);
+ ctx.fillStyle='#0a1030';ctx.fillRect(0,0,CW,CH);
+ const m=G.match;
+ if(!m||G.screen==='menu'||G.screen==='loading'||G.screen==='panel'){
+  drawImgCover(IMG.keyart);return}
+ const arena=ARENAS[m.arena];
+ drawImgCover(IMG[arena.bg+(m.dusk?'_dusk':'')]);
+ ctx.setTransform(SCALE,0,0,SCALE,OX,OY);
+ // court floor sheen + center line
+ ctx.fillStyle='rgba(6,10,40,0.28)';ctx.fillRect(0,GROUND,VW,VH-GROUND);
+ ctx.strokeStyle='rgba(255,255,255,0.5)';ctx.lineWidth=4;
+ ctx.beginPath();ctx.moveTo(0,GROUND);ctx.lineTo(VW,GROUND);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(VW/2,GROUND+34,120,20,0,0,Math.PI*2);ctx.stroke();
+ // floating trick platforms
+ for(const px of[VW*0.32,VW*0.68]){
+  const py=GROUND-150+Math.sin(G.time*1.6+px)*4;
+  const grad=ctx.createLinearGradient(px-59,py,px+59,py);
+  grad.addColorStop(0,'#37c8f5');grad.addColorStop(0.5,'#bfe9ff');grad.addColorStop(1,'#2e7fd9');
+  ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(px-59,py,118,18,9);ctx.fill();
+  ctx.strokeStyle='#ffd94d';ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle='rgba(255,217,77,0.85)';ctx.font='900 13px Trebuchet MS,sans-serif';ctx.textAlign='center';
+  ctx.fillText('TRICK +1',px,py+36)}
+ // wind flags
+ const windDir=m.wind>=0?1:-1,windAmt=Math.abs(m.wind)/Math.max(1,m.diff.windMax);
+ for(const fx of[VW*0.24,VW*0.76]){
+  ctx.strokeStyle='rgba(255,255,255,0.85)';ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(fx,GROUND);ctx.lineTo(fx,GROUND-128);ctx.stroke();
+  drawSprite('flag',fx+windDir*(20+windAmt*22),GROUND-118,54,windDir<0,windDir*windAmt*0.25)}
+ if(Math.abs(m.wind)>18){drawSprite('wind',VW/2+(m.wind>0?-170:170),120,64,m.wind<0);
+  ctx.fillStyle='#fff';ctx.font='900 22px Trebuchet MS,sans-serif';ctx.textAlign='center';
+  ctx.shadowColor='#000';ctx.shadowBlur=8;
+  ctx.fillText((m.wind>0?'Wind >>> ':'<<< Wind ')+Math.round(Math.abs(m.wind)/22),VW/2,86);
+  ctx.shadowBlur=0}
+ // hoop: crystal slab + ring sprite + glowing rim
+ const hp=hoopPos(m,m.t),rim=m.diff.rim;
+ const slabGrad=ctx.createLinearGradient(hp.x-rim*0.75,0,hp.x+rim*0.75,0);
+ slabGrad.addColorStop(0,'rgba(55,200,245,0.9)');slabGrad.addColorStop(0.5,'rgba(220,250,255,0.95)');
+ slabGrad.addColorStop(1,'rgba(55,200,245,0.9)');
+ ctx.fillStyle=slabGrad;ctx.beginPath();ctx.roundRect(hp.x-rim*0.75,hp.y-118,rim*1.5,16,8);ctx.fill();
+ ctx.strokeStyle='rgba(255,217,77,0.9)';ctx.lineWidth=3;ctx.stroke();
+ ctx.strokeStyle='rgba(160,240,255,0.55)';ctx.lineWidth=3;
+ ctx.beginPath();ctx.moveTo(hp.x-rim*0.5,hp.y-102);ctx.lineTo(hp.x-rim*0.8,hp.y-6);
+ ctx.moveTo(hp.x+rim*0.5,hp.y-102);ctx.lineTo(hp.x+rim*0.8,hp.y-6);ctx.stroke();
+ drawSprite('hoop',hp.x,hp.y+44,rim*2.5,false);
+ ctx.strokeStyle='#ffd94d';ctx.lineWidth=7;ctx.shadowColor='#ffb52b';ctx.shadowBlur=18;
+ ctx.beginPath();ctx.ellipse(hp.x,hp.y,rim,rim*0.24,0,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0;
+ // players
+ const bobP=Math.sin(G.time*3.2)*5,bobR=Math.sin(G.time*3.2+2)*5;
+ const jumpP=m.heroJump>0?Math.sin((0.7-m.heroJump)/0.7*Math.PI)*54:0;
+ const jumpR=m.rivalJump>0?Math.sin((0.7-m.rivalJump)/0.7*Math.PI)*54:0;
+ const squashP=m.heroThrow>0?1+Math.sin(m.heroThrow/0.45*Math.PI)*0.08:1;
+ for(const[who,x,jump,bob]of[['p',playerPos(m).x,jumpP,bobP],['r',rivalPos(m).x,jumpR,bobR]]){
+  ctx.fillStyle='rgba(0,0,0,0.35)';ctx.beginPath();
+  ctx.ellipse(x,GROUND+10,66-jump*0.4,13,0,0,Math.PI*2);ctx.fill();
+  const h=(who==='p'?258:252)*(who==='p'?squashP:1);
+  drawSprite(who==='p'?'hero':m.rival.img,x,GROUND-h/2-jump+bob*0.4,h,who==='r');
+  // name + streak pips
+  ctx.fillStyle='#fff';ctx.font='900 21px Trebuchet MS,sans-serif';ctx.textAlign='center';
+  ctx.shadowColor='#000';ctx.shadowBlur=7;
+  ctx.fillText(who==='p'?'YOU':m.rival.name.toUpperCase(),x,GROUND+42);ctx.shadowBlur=0;
+  const streak=who==='p'?m.pStreak:m.rStreak;
+  for(let i=0;i<Math.min(5,streak);i++)
+   drawSprite('ball_fire',x-44+i*22,GROUND-282-jump,26,false)}
+ // ready ball in hero hand
+ if(!m.over&&m.playerReady<=0&&G.screen==='game'){
+  const hp2=handPos(m,'p');
+  const kind=m.nextGolden?'ball_golden':(m.pStreak>=2?'ball_fire':ballImg({who:'p',kind:'normal'}));
+  const pulse=1+Math.sin(G.time*6)*0.07;
+  if(G.tutorialActive){ctx.strokeStyle='#ffd94d';ctx.lineWidth=6;
+   ctx.shadowColor='#ffd94d';ctx.shadowBlur=24;
+   ctx.beginPath();ctx.arc(hp2.x,hp2.y,52+Math.sin(G.time*5)*8,0,Math.PI*2);ctx.stroke();ctx.shadowBlur=0}
+  drawSprite(kind,hp2.x,hp2.y,BALL_R*2.15*pulse,false,G.time*0.8)}
+ if(!m.over&&m.rivalTimer<0.55){const rp=handPos(m,'r');
+  drawSprite(m.rStreak>=2?'ball_fire':'ball_classic',rp.x,rp.y,BALL_R*2.1,true)}
+ // trajectory preview while dragging
+ if(G.drag&&G.drag.vx!=null){
+  let x=handPos(m,'p').x,y=handPos(m,'p').y,vx=G.drag.vx,vy=G.drag.vy;
+  const step=0.055;
+  for(let i=0;i<m.diff.preview;i++){
+   vx+=m.wind*step;vy+=GRAV*step;x+=vx*step;y+=vy*step;
+   ctx.fillStyle='rgba(255,217,77,'+(0.95-i/m.diff.preview*0.6)+')';
+   ctx.beginPath();ctx.arc(x,y,7-i*0.22,0,Math.PI*2);ctx.fill()}}
+ // balls in flight
+ for(const ball of m.balls){
+  if(ball.kind!=='normal'){ctx.shadowColor=ball.kind==='fire'?'#ff7a2b':'#ffd94d';ctx.shadowBlur=30}
+  drawSprite(ballImg(ball),ball.x,ball.y,BALL_R*2.15,false,ball.rot);
+  ctx.shadowBlur=0}
+ // particles + floaters
+ for(const p of G.particles){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill()}
+ ctx.globalAlpha=1;
+ ctx.font='900 26px Trebuchet MS,sans-serif';ctx.textAlign='center';
+ for(const f of G.floaters){ctx.globalAlpha=1-f.t/1.4;ctx.fillStyle=f.color;
+  ctx.shadowColor='#000';ctx.shadowBlur=8;ctx.fillText(f.text,f.x,f.y-f.t*46);ctx.shadowBlur=0}
+ ctx.globalAlpha=1;
+ if(m.overtime){ctx.fillStyle='#ffd94d';ctx.font='900 34px Trebuchet MS,sans-serif';ctx.textAlign='center';
+  ctx.shadowColor='#000';ctx.shadowBlur=10;ctx.fillText('OVERTIME — NEXT BASKET WINS',VW/2,140);ctx.shadowBlur=0}}
+function updateParticles(dt){
+ for(const p of G.particles){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=700*dt}
+ G.particles=G.particles.filter(p=>p.t<p.life);
+ for(const f of G.floaters)f.t+=dt;
+ G.floaters=G.floaters.filter(f=>f.t<1.4)}
+let lastTs=0;
+function loop(ts){requestAnimationFrame(loop);
+ const dt=Math.min(0.05,(ts-lastTs)/1000||0.016);lastTs=ts;G.time+=dt;
+ if(G.screen==='game'&&G.match&&!G.sdkPaused){
+  let remain=dt;const h=1/120;
+  while(remain>0){const s=Math.min(h,remain);stepMatch(G.match,s);remain-=s;
+   if(G.match.over)break}}
+ updateParticles(dt);render(dt)}
+requestAnimationFrame(loop);
+/* ================= Match flow / HUD ================= */
+function updateHUD(m){
+ $('pscore').textContent=m.pScore;$('rscore').textContent=m.rScore;
+ $('timer').textContent=Math.ceil(m.timeLeft);
+ $('timerpill').classList.toggle('low',m.timeLeft<=10&&!m.overtime);
+ $('targethud').textContent=m.target;$('coinhud').textContent=save.coins;
+ $('windhud').textContent=Math.abs(m.wind)<18?'Calm':
+  (m.wind>0?'Wind >> ':'<< Wind ')+Math.round(Math.abs(m.wind)/22)}
+function startMatch(rivalIdx,opts){
+ opts=opts||{};AudioMan.ensure();
+ G.match=newMatch(rivalIdx,opts.diff||save.diff,opts);
+ G.drag=null;showScreen('game');
+ $('rivalhudimg').src='assets/'+G.match.rival.img+'.webp';
+ updateHUD(G.match);
+ AudioMan.playMusic(ARENAS[G.match.arena].music);AudioMan.setAmbience(true);
+ PortalSDK.gameplayStart();sfx('sfx_whistle',0.6);
+ toast('You vs '+G.match.rival.name+' · '+ARENAS[G.match.arena].name+
+  (G.match.dusk?' (Dusk)':'')+' · First to '+G.match.target,3000);
+ G.tutorialActive=!save.tutorialDone&&!opts.skipTutorial;
+ if(G.tutorialActive){$('tutorialtext').textContent=
+   'Drag anywhere to aim — follow the golden dots — then release to throw through the floating hoop!';
+  $('tutorial').classList.add('on')}
+ return G.match}
+function endTutorial(){G.tutorialActive=false;save.tutorialDone=true;storeSave();
+ $('tutorial').classList.remove('on')}
+function showPause(fromSdk){
+ const m=G.match;if(!m)return;m.paused=true;
+ $('dialogbox').innerHTML='<h2>Paused</h2><p style="font-weight:800">'+
+  m.pScore+' : '+m.rScore+' vs '+m.rival.name+'</p><div class="btnrow">'+
+  '<button class="btn red" id="resumebtn">Resume</button>'+
+  (m.adTimeUsed?'':'<button class="btn gold" id="adtimebtn">Watch ad: +15 seconds</button>')+
+  '<button class="btn" id="pausesound">Sound: '+(save.sound?'On':'Off')+'</button>'+
+  '<button class="btn ghost" id="quitbtn" style="color:#123">Quit to Menu</button></div>';
+ showScreen('dialog');$('hud').classList.add('on');
+ $('resumebtn').onclick=()=>{m.paused=false;G.sdkPaused=false;AudioMan.setMuted(false);showScreen('game')};
+ const ad=$('adtimebtn');
+ if(ad)ad.onclick=()=>PortalSDK.showRewarded(()=>{m.adTimeUsed=true;m.timeLeft+=15;m.overtime=false;
+   m.paused=false;showScreen('game');toast('+15 seconds!');updateHUD(m)});
+ $('pausesound').onclick=ev=>{AudioMan.toggle();ev.target.textContent='Sound: '+(save.sound?'On':'Off')};
+ $('quitbtn').onclick=()=>{PortalSDK.gameplayStop();G.match=null;showScreen('menu');
+  AudioMan.playMusic('music_menu')}}
+function showResult(m){
+ const won=m.won;
+ sfx(won?'sfx_win':'sfx_lose',0.85);if(won)sfx('sfx_cheer',0.7);
+ const nextIdx=Math.min(7,m.rivalIdx+1);
+ $('dialogbox').innerHTML=
+  '<img class="heroimg" src="assets/'+(won?'trophy':m.rival.img)+'.webp">'+
+  '<h2>'+(won?(m.rivalIdx===7?'STARFALL CHAMPION!':'YOU WIN!'):'RIVAL WINS')+'</h2>'+
+  '<p style="font-weight:900;font-size:22px">'+m.pScore+' : '+m.rScore+' vs '+m.rival.name+
+  ' · '+m.diff.label+'</p>'+
+  '<div class="statgrid"><div>Baskets<b>'+m.baskets+'/'+m.throws+'</b></div>'+
+  '<div>Swishes<b>'+m.swishes+'</b></div><div>Best streak<b>'+m.bestStreak+'</b></div>'+
+  '<div>Coins earned<b>+'+m.resultCoins+'</b></div></div>'+
+  (won&&m.rivalIdx<7?'<p style="font-weight:800">Unlocked: '+RIVALS[nextIdx].name+'</p>':'')+
+  '<div class="btnrow">'+
+  (won&&m.rivalIdx<7?'<button class="btn red" id="nextbtn">Next Rival</button>':'')+
+  '<button class="btn gold" id="rematchad">Watch ad: Rematch +10 coins</button>'+
+  '<button class="btn" id="rematchbtn">Rematch</button>'+
+  '<button class="btn ghost" id="resultmenu" style="color:#123">Menu</button></div>';
+ showScreen('dialog');
+ const nb=$('nextbtn');if(nb)nb.onclick=()=>startMatch(nextIdx,{skipTutorial:true});
+ $('rematchbtn').onclick=()=>startMatch(m.rivalIdx,{daily:m.daily,skipTutorial:true});
+ $('rematchad').onclick=()=>PortalSDK.showRewarded(()=>{save.coins+=10;storeSave();
+  toast('+10 coins — rematch!');startMatch(m.rivalIdx,{daily:m.daily,skipTutorial:true})});
+ $('resultmenu').onclick=()=>{G.match=null;showScreen('menu');AudioMan.playMusic('music_menu')}}
+function showAdStub(cb){ /* STUB rewarded ad placeholder (portal replaces PortalSDK) */
+ G.adCallback=cb;let n=3;AudioMan.setMuted(true);
+ const renderAd=()=>{$('dialogbox').innerHTML='<img class="heroimg" src="assets/ball_golden.webp"><h2>Rewarded Ad</h2>'+
+  '<p style="font-weight:800">(Portal ad placeholder — real ad shows here on the portal)</p>'+
+  '<div class="count">'+n+'</div><p>Your reward is coming…</p>'};
+ showScreen('dialog');if(G.match&&!G.match.over)$('hud').classList.add('on');renderAd();
+ const iv=setInterval(()=>{n--;if(n<=0){clearInterval(iv);AudioMan.setMuted(false);
+   const c=G.adCallback;G.adCallback=null;if(c)c()}else renderAd()},650)}
+/* ================= Panels ================= */
+function openPanel(title,html){$('paneltitle').textContent=title;$('panelbody').innerHTML=html;showScreen('panel')}
+function panelRivals(){
+ openPanel('Rival Ladder','<div class="cards">'+RIVALS.map((r,i)=>{
+  const locked=i>save.unlocked,arena=ARENAS[Math.floor(i/2)];
+  return '<div class="card'+(locked?' locked':'')+'"><img class="main" src="assets/port_'+r.img+'.webp">'+
+   '<h3>'+(i+1)+'. '+r.name+(save.beaten[i]?' ✓':'')+'</h3><p>'+r.desc+'</p>'+
+   '<div class="statlab">SKILL</div><div class="statbar"><i style="width:'+Math.round((110-r.err))+'%"></i></div>'+
+   '<div class="statlab">SPEED</div><div class="statbar"><i style="width:'+Math.round((5-r.interval)*32)+'%"></i></div>'+
+   '<p>'+arena.name+(i%2?' · Dusk':'')+'</p>'+
+   '<button class="btn '+(locked?'ghost':'red')+'" data-rival="'+i+'" '+(locked?'disabled':'')+'>'+
+   (locked?'Locked':'Duel')+'</button></div>'}).join('')+'</div>');
+ document.querySelectorAll('[data-rival]').forEach(b=>b.onclick=()=>startMatch(+b.dataset.rival))}
+function dailySeed(){const d=new Date();
+ return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function panelDaily(){
+ const rng=mulberry(dailySeed());
+ const rivalIdx=Math.floor(rng()*Math.min(8,save.unlocked+2))%8;
+ const arena=Math.floor(rng()*4),dusk=rng()<0.5;
+ const played=save.daily.date===new Date().toDateString();
+ openPanel('Daily Duel','<div class="cards" style="max-width:460px"><div class="card">'+
+  '<img class="main" src="assets/port_'+RIVALS[rivalIdx].img+'.webp">'+
+  '<h3>Today: '+RIVALS[rivalIdx].name+'</h3>'+
+  '<p>'+ARENAS[arena].name+(dusk?' at dusk':'')+' · seeded daily matchup · win for +80 bonus coins</p>'+
+  '<p>Daily win streak: <b>'+save.daily.streak+'</b>'+(played?' · already played today, rematch for fun':'')+'</p>'+
+  '<button class="btn red" id="dailystart">Start Daily Duel</button></div></div>');
+ $('dailystart').onclick=()=>{save.daily.date=new Date().toDateString();storeSave();
+  startMatch(rivalIdx,{daily:true,arena:arena,dusk:dusk,seed:dailySeed()})}}
+function panelBalls(){
+ openPanel('Ball Skins','<p style="text-align:center;font-weight:800;margin-bottom:10px">Coins: '+save.coins+' · skins are visual only</p>'+
+  '<div class="cards">'+BALLS.map(b=>{
+   const owned=save.balls.includes(b.id),sel=save.ball===b.id;
+   return '<div class="card'+(sel?' sel':'')+'"><img class="main" src="assets/'+b.img+'.webp">'+
+    '<h3>'+b.name+'</h3><p>'+b.desc+'</p>'+
+    '<button class="btn '+(sel?'gold':'red')+'" data-ball="'+b.id+'">'+
+    (sel?'Equipped':owned?'Equip':'Buy · '+b.price+' coins')+'</button></div>'}).join('')+'</div>');
+ document.querySelectorAll('[data-ball]').forEach(btn=>btn.onclick=()=>{
+  const b=BALLS.find(x=>x.id===btn.dataset.ball);
+  if(save.balls.includes(b.id)){save.ball=b.id;sfx('sfx_click')}
+  else if(save.coins>=b.price){save.coins-=b.price;save.balls.push(b.id);save.ball=b.id;
+   sfx('sfx_unlock');toast(b.name+' unlocked!')}
+  else{toast('Not enough coins — win duels to earn more');return}
+  storeSave();panelBalls();refreshMenu()})}
+function panelGallery(){
+ const beaten=save.beaten.filter(Boolean).length;
+ openPanel('Gallery','<p style="text-align:center;font-weight:800;margin-bottom:10px">Beat rivals to unlock all 12 arena cards ('+
+  Math.min(12,4+beaten)+'/12)</p><div class="gallerygrid">'+
+  GALLERY_LABELS.map((lab,i)=>{const locked=i>=4+beaten;
+   return '<div class="postcard'+(locked?' locked':'')+'"><img src="assets/gallery/card_'+
+    String(i+1).padStart(2,'0')+'.webp">'+(locked?'Locked — beat more rivals':lab)+'</div>'}).join('')+'</div>')}
+function panelAchs(){
+ openPanel('Awards','<div class="list">'+ACHS.map(a=>{
+  const got=save.achs.includes(a.id);
+  return '<div class="row'+(got?'':' locked')+'"><img src="assets/'+a.img+'.webp">'+
+   '<div class="grow">'+a.name+'<br><small>'+a.desc+'</small></div>'+
+   '<span class="score">'+(got?'✓ +40':'')+'</span></div>'}).join('')+'</div>')}
+function panelBoard(){
+ const rows=save.board.length?save.board.map((r,i)=>
+  '<div class="row"><span class="score">#'+(i+1)+'</span><div class="grow">'+r.name+
+  ' vs '+r.rival+'<br><small>'+r.difficulty+' · '+r.result+' · '+r.date+'</small></div>'+
+  '<span class="score">'+r.score+'</span></div>').join('')
+  :'<div class="row"><div class="grow">No matches yet — play your first duel!</div></div>';
+ openPanel('Top Players','<div class="list">'+rows+
+  '<div class="row"><div class="grow">Your name</div>'+
+  '<input id="playername" maxlength="14" value="'+save.name.replace(/"/g,'')+'"></div></div>');
+ $('playername').onchange=ev=>{save.name=ev.target.value.trim()||'You';storeSave()}}
+function panelHow(){
+ openPanel('How to Play','<div class="howto">'+
+  '<p><b>Goal:</b> outscore your rival. First to the target score wins, or lead when the clock ends. Tied? Next basket wins.</p>'+
+  '<p><b>Throw:</b> drag anywhere to aim (golden dots preview the arc), release to throw. You and your rival throw in real time — speed matters!</p>'+
+  '<p><b>Scoring:</b> basket = 2, swish (no rim touch) = +1, bank off the crystal slab or trick platform = +1.</p>'+
+  '<p><b>Fire ball:</b> 2 baskets in a row makes your next ball a fire ball worth double. Miss and the streak ends.</p>'+
+  '<p><b>Golden star ball:</b> appears during the match, worth 3 base points.</p>'+
+  '<p><b>Wind:</b> watch the flags — gusts push your ball sideways. The floating hoop drifts and bobs, so lead your target.</p>'+
+  '<p><b>Ladder:</b> beat 8 rivals across 4 arenas (day + dusk) to become Starfall Champion. Earn coins for ball skins.</p>'+
+  '<p><b>Difficulty:</b> Easy / Normal / Hard change match time, target, hoop size and speed, wind, rival skill and aim preview.</p></div>')}
+/* ================= Input ================= */
+function toWorld(ev){const r=cv.getBoundingClientRect();
+ const px=(ev.clientX-r.left)*devicePixelRatio,py=(ev.clientY-r.top)*devicePixelRatio;
+ return{x:(px-OX)/SCALE,y:(py-OY)/SCALE}}
+cv.addEventListener('pointerdown',ev=>{
+ AudioMan.ensure();
+ if(G.screen!=='game'||!G.match||G.match.over||G.match.paused)return;
+ if(G.match.playerReady>0)return;
+ const p=toWorld(ev);G.drag={sx:p.x,sy:p.y,vx:null,vy:null};
+ cv.setPointerCapture(ev.pointerId)});
+cv.addEventListener('pointermove',ev=>{
+ if(!G.drag||!G.match)return;const p=toWorld(ev);
+ let vx=(p.x-G.drag.sx)*3.4,vy=(p.y-G.drag.sy)*3.4;
+ const sp=Math.hypot(vx,vy),max=1500;
+ if(sp>max){vx*=max/sp;vy*=max/sp}
+ G.drag.vx=vx;G.drag.vy=vy});
+function releaseDrag(){
+ if(!G.drag||!G.match)return;const d=G.drag;G.drag=null;
+ if(d.vx==null||Math.hypot(d.vx,d.vy)<260)return; // too weak: cancel
+ if(G.match.playerReady>0||G.match.over)return;
+ playerThrow(G.match,d.vx,d.vy);
+ if(G.tutorialActive)endTutorial()}
+cv.addEventListener('pointerup',releaseDrag);
+cv.addEventListener('pointercancel',()=>{G.drag=null});
+/* ================= Wiring ================= */
+$('playbtn').onclick=()=>{AudioMan.ensure();sfx('sfx_click');
+ startMatch(Math.min(save.unlocked,7))};
+document.querySelectorAll('.diffbtn').forEach(b=>b.onclick=()=>{
+ save.diff=b.dataset.diff;storeSave();refreshMenu();sfx('sfx_click')});
+$('btnrivals').onclick=()=>{sfx('sfx_click');panelRivals()};
+$('btndaily').onclick=()=>{sfx('sfx_click');panelDaily()};
+$('btnballs').onclick=()=>{sfx('sfx_click');panelBalls()};
+$('btngallery').onclick=()=>{sfx('sfx_click');panelGallery()};
+$('btnach').onclick=()=>{sfx('sfx_click');panelAchs()};
+$('btnboard').onclick=()=>{sfx('sfx_click');panelBoard()};
+$('btnhow').onclick=()=>{sfx('sfx_click');panelHow()};
+$('panelclose').onclick=()=>{sfx('sfx_click');showScreen('menu')};
+$('soundbtn').onclick=()=>{AudioMan.ensure();AudioMan.toggle();refreshMenu()};
+$('pausebtn').onclick=()=>{if(G.match&&!G.match.over)showPause(false)};
+$('tutorialskip').onclick=()=>endTutorial();
+document.addEventListener('pointerdown',()=>{AudioMan.ensure();
+ if(save.sound&&G.screen==='menu')AudioMan.playMusic('music_menu')});
+PortalSDK.init();
+preload(()=>{showScreen('menu')});
+/* ================= Test hooks ================= */
+window.__game={G,save:()=>save,startMatch,simulateMatch,DIFFS,RIVALS,ARENAS,BALLS,
+ screen:()=>G.screen,state:()=>G.match,
+ throwBall:(angleDeg,power)=>{if(!G.match)return null;
+  const a=angleDeg*Math.PI/180,sp=clamp(power,0,1)*1500;
+  return playerThrow(G.match,Math.cos(a)*sp,-Math.sin(a)*sp)},
+ botThrow:(err)=>G.match?botThrow(G.match,err):null,
+ rivalThrowNow:()=>{if(G.match)rivalThrow(G.match)},
+ giveCoins:n=>{save.coins+=n;storeSave();refreshMenu()},
+ setDiff:d=>{save.diff=d;storeSave();refreshMenu()},
+ resetSave:()=>{localStorage.removeItem(SAVE_KEY);loadSave();G.match=null;refreshMenu()}};
+</script>
+</body>
+</html>
